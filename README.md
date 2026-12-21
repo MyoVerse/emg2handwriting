@@ -14,7 +14,7 @@ Character error rate (%) on the public split (80 train, 10 validation, 10 test p
 | Features | Val CER | Test CER |
 |---|---|---|
 | MPF (released checkpoint) | 42.57 | 30.07 |
-| Covariance (this repository) | 41.76 | **29.22** ( + 50% reduction in FLOPs)|
+| Covariance (this repository) | 41.76 | **29.22** ( parity with 50% reduction in FLOPs)|
 
 ## Discrete gestures: one band at a time
 
