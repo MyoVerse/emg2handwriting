@@ -5,8 +5,14 @@ defaults:
   - lightning_module: discrete_gestures_module
 
 # Data settings
-data_location: ~/emg_data
+data_location: /mnt/data/Harsha_Workspace/META-EMG-1/data
 task: discrete_gestures
+
+# Band filter on the EMG (causal 4th-order Butterworth, per window), [low, high]
+# in Hz. null = full band (upstream). The six MPF bands:
+#   [0, 50], [30, 100], [100, 225], [225, 375], [375, 700], [700, 1000]
+# e.g. python -m generic_neuromotor_interface.train --config-name=discrete_gestures band='[100,225]'
+band: null
 
 # Train settings
 seed: 0

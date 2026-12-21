@@ -5,7 +5,7 @@ defaults:
   - lightning_module: wrist_module
 
 # Data settings
-data_location: ~/emg_data
+data_location: /mnt/data/Harsha_Workspace/META-EMG-1/data
 task: "wrist"
 
 # Train settings

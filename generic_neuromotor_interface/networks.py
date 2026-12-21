@@ -635,6 +635,42 @@ class MultivariatePowerFrequencyFeatures(nn.Module):
         ) + 1
 
 
+class CovarianceFeatures(nn.Module):
+    """Convert raw EMG (batch_size, channels, time) to log-covariance matrices
+    (batch_size, 1, channels, channels, time), one per `window_length` samples
+    every `hop_length` samples.
+    """
+
+    def __init__(
+        self, window_length: int = 64, hop_length: int = 10, eps: float = 1e-6
+    ) -> None:
+        super().__init__()
+        self.window_length = window_length
+        self.hop_length = hop_length
+        self.eps = eps
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        x = inputs.unfold(-1, self.window_length, self.hop_length)
+        x = x.transpose(1, 2)  # (batch_size, windows, channels, window_length)
+        outputs = x @ x.transpose(-1, -2) / self.window_length
+
+        # eps on the diagonal, except for all-zero (padding) windows
+        nonzero = outputs.diagonal(dim1=-2, dim2=-1).sum(-1) > 0
+        eye = torch.eye(outputs.shape[-1], dtype=outputs.dtype, device=outputs.device)
+        outputs = outputs + self.eps * nonzero[..., None, None] * eye
+
+        # matrix logarithm, as in MultivariatePowerFrequencyFeatures
+        eigvals, eigvecs = torch.linalg.eigh(outputs)
+        eigvals = eigvals.log().nan_to_num(nan=0.0, neginf=0.0)
+        outputs = (eigvecs * eigvals.unsqueeze(dim=-2)) @ eigvecs.transpose(-1, -2)
+
+        # reshape to (batch_size, 1, channels, channels, time)
+        return outputs.permute(0, 2, 3, 1).unsqueeze(1)
+
+    def compute_time_downsampling(self, emg_lengths: torch.Tensor) -> torch.Tensor:
+        return (emg_lengths - self.window_length) // self.hop_length + 1
+
+
 class _AxesMask(nn.Module):
     """Samples and applies a mask along a given axis of a
     `MultivariatePowerFrequencyFeatures`.

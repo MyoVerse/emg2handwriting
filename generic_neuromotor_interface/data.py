@@ -18,6 +18,7 @@ import torch
 from generic_neuromotor_interface.constants import EMG_SAMPLE_RATE, Task
 from generic_neuromotor_interface.transforms import HandwritingTransform, Transform
 from generic_neuromotor_interface.utils import get_full_dataset_path
+from scipy.signal import butter, sosfilt
 from torch.utils.data import ConcatDataset
 from tqdm.auto import tqdm
 
@@ -29,6 +30,26 @@ from typing_extensions import Self
 # on which we want to train the model.
 # If None, the entire dataset is used.
 Partitions = list[tuple[float, float]] | None
+
+
+def band_sos(band: tuple[float, float] | None, order: int = 4) -> np.ndarray | None:
+    """Second-order sections of a Butterworth filter for ``band`` = (lo, hi) in Hz.
+
+    A band starting at 0 is a low-pass, one ending at the Nyquist frequency
+    a high-pass. Returns None (no filtering) if ``band`` is None or spans
+    the full band.
+    """
+    if band is None:
+        return None
+    lo, hi = band
+    nyq = EMG_SAMPLE_RATE / 2
+    if lo <= 0 and hi >= nyq:
+        return None
+    if lo <= 0:
+        return butter(order, hi, btype="lowpass", fs=EMG_SAMPLE_RATE, output="sos")
+    if hi >= nyq:
+        return butter(order, lo, btype="highpass", fs=EMG_SAMPLE_RATE, output="sos")
+    return butter(order, [lo, hi], btype="bandpass", fs=EMG_SAMPLE_RATE, output="sos")
 
 
 @dataclass
@@ -181,8 +202,10 @@ class WindowedEmgDataset(torch.utils.data.Dataset):
         window_length: int | None = 10_000,
         stride: int | None = None,
         jitter: bool = False,
+        sos: np.ndarray | None = None,
     ) -> None:
         self.hdf5_path = hdf5_path
+        self.sos = sos
         self.start = start
         self.end = end
         self.transform = transform
@@ -228,6 +251,11 @@ class WindowedEmgDataset(torch.utils.data.Dataset):
         datum: dict[str, torch.Tensor] = self.transform(
             timeseries, self.emg_recording.prompts
         )
+
+        # Optional causal band filter (see band_sos), applied per window
+        if self.sos is not None:
+            emg = sosfilt(self.sos, datum["emg"].double().numpy(), axis=-1)
+            datum["emg"] = torch.from_numpy(emg).to(datum["emg"].dtype)
 
         # Apply optional emg augmentation
         if self.emg_augmentation is not None:
@@ -386,6 +414,7 @@ def make_dataset(
     stride: int | None,
     jitter: bool,
     split_label: str | None = None,
+    sos: np.ndarray | None = None,
 ) -> ConcatDataset:
     """
     Creates a concatenated dataset of EMG data windows from specified partitions.
@@ -450,6 +479,7 @@ def make_dataset(
                     stride=stride,
                     jitter=jitter,
                     emg_augmentation=emg_augmentation,
+                    sos=sos,
                 )
             )
     return ConcatDataset(datasets)

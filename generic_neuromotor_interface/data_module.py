@@ -12,6 +12,7 @@ import pytorch_lightning as pl
 import torch
 
 from generic_neuromotor_interface.data import (
+    band_sos,
     DataSplit,
     make_dataset,
     make_handwriting_dataset,
@@ -89,6 +90,12 @@ class WindowedEmgDataModule(pl.LightningDataModule):
     emg_augmentation : Callable[[torch.Tensor], torch.Tensor], optional
         An optional function that takes an EMG tensor and returns
         an augmented EMG tensor. See augmentation.py.
+    band : tuple[float, float], optional
+        If given, (low, high) edges in Hz of a causal Butterworth band filter
+        applied to each EMG window before the augmentation. A band starting
+        at 0 is a low-pass, one ending at 1000 Hz a high-pass.
+    band_order : int
+        Order of the Butterworth filter.
     """
 
     def __init__(
@@ -101,8 +108,13 @@ class WindowedEmgDataModule(pl.LightningDataModule):
         transform: Transform,
         data_location: str,
         emg_augmentation: Callable[[torch.Tensor], torch.Tensor] | None = None,
+        band: tuple[float, float] | None = None,
+        band_order: int = 4,
     ) -> None:
         super().__init__()
+
+        # Optional band filter (Hz), e.g. [100, 225]; None = full band
+        self.sos = band_sos(tuple(band) if band is not None else None, band_order)
 
         self.window_length = window_length
         self.stride = stride
@@ -125,6 +137,7 @@ class WindowedEmgDataModule(pl.LightningDataModule):
                 jitter=True,
                 emg_augmentation=self.emg_augmentation,
                 split_label="train",
+                sos=self.sos,
             )
         if stage == "fit" or stage == "validate" or stage is None:
             self.val_dataset = make_dataset(
@@ -136,6 +149,7 @@ class WindowedEmgDataModule(pl.LightningDataModule):
                 jitter=False,
                 emg_augmentation=None,
                 split_label="val",
+                sos=self.sos,
             )
         if stage == "test" or stage is None:
             self.test_dataset = make_dataset(
@@ -149,6 +163,7 @@ class WindowedEmgDataModule(pl.LightningDataModule):
                 jitter=False,
                 emg_augmentation=None,
                 split_label="test",
+                sos=self.sos,
             )
 
     def train_dataloader(self) -> DataLoader:

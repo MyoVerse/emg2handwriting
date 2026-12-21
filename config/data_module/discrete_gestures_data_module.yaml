@@ -16,3 +16,5 @@ data_location: ${data_location}
 emg_augmentation:
   _target_: generic_neuromotor_interface.augmentation.RotationAugmentation
   rotation: 2
+
+band: ${band}
