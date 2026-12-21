@@ -4,19 +4,17 @@ Handwriting decoding from wrist sEMG using covariance matrices as input features
 
 This repository is a fork of Meta's [generic-neuromotor-interface](https://github.com/facebookresearch/generic-neuromotor-interface) ([paper](https://www.nature.com/articles/s41586-025-09255-w)). It makes two points:
 
-1. **Covariance features are enough.** The multivariate power frequency (MPF) features of the original handwriting model are replaced with simple second-order statistics: covariance matrix of raw EMG. The character error rate is unchanged, while feature extraction needs nearly 6× fewer FLOPs and the whole model 53% fewer.
+1. **Covariance features are enough.** The multivariate power frequency (MPF) features of the original handwriting model are replaced with simple second-order statistics: covariance matrix of raw EMG. The character error rate is unchanged, and feature extraction needs 50% fewer FLOPs.
 2. **EMG carries the same information in different spectra.** A discrete-gestures model trained on any single one of the six MPF frequency bands gets close to the full-band model.
 
 ## Handwriting: covariance instead of MPF
-
-MPF features compute a short-time Fourier transform, a cross-spectral density matrix in each of six frequency bands, and a matrix logarithm of each. The covariance model skips the Fourier transform and the bands: it takes the covariance of the 16 channels over 64 samples, every 10 samples, followed by a matrix logarithm. The rest of the network is the original conformer.
 
 Character error rate (%) on the public split (80 train, 10 validation, 10 test participants), greedy decoding:
 
 | Features | Val CER | Test CER |
 |---|---|---|
 | MPF (released checkpoint) | 42.57 | 30.07 |
-| Covariance (this repository) | 41.76 | **29.22** |
+| Covariance (this repository) | 41.76 | **29.22** ( + 50% reduction in FLOPs)|
 
 ## Discrete gestures: one band at a time
 
