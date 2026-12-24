@@ -41,7 +41,8 @@ The original discrete-gestures network and training recipe, with the EMG filtere
 
 ## Checkpoints
 
-The handwriting covariance model and the six single-band models are attached to the [v0.1-checkpoints release](https://github.com/MyoVerse/emg2handwriting/releases/tag/v0.1-checkpoints).
+- **Handwriting and discrete gestures:** the handwriting covariance model and the six single-band models are attached to the [v0.1-checkpoints release](https://github.com/MyoVerse/emg2handwriting/releases/tag/v0.1-checkpoints).
+- **Wrist:** the wrist covariance model is attached to the [v0.2-wrist release](https://github.com/MyoVerse/emg2handwriting/releases/tag/v0.2-wrist).
 
 ## Usage
 
