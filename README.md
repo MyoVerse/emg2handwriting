@@ -51,9 +51,16 @@ python -m generic_neuromotor_interface.train --config-name=discrete_gestures ban
 ```
 
 ## License and citation
+If you use this code, please cite the blog post describing this work:
 
-The code and the dataset are CC-BY-NC-4.0 licensed, as found in the LICENSE file. The original code and dataset are © Meta Platforms, Inc.
-
+```@misc{gowda2026emg2qwerty,
+ author = {Gowda, Harsha},
+ title = {sEMG Spectral Band Powers Are Redundant},
+ howpublished = {\url{https://harshavardhanatg.github.io/blog/semg-band-powers.html}},
+ year = {2026}
+}
+```
+and the dataset and baselines:
 ```
 @article{generic_neuromotor_interface_2025,
   title = {A generic non-invasive neuromotor interface for human-computer interaction},
