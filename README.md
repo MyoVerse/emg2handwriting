@@ -63,6 +63,26 @@ python -m generic_neuromotor_interface.train --config-name=wrist_covariance
 python -m generic_neuromotor_interface.train --config-name=discrete_gestures band='[100,225]'
 ```
 
+### Evaluate a released checkpoint
+
+To skip training and only evaluate a checkpoint on the validation and test splits, download it from the releases and pass it as `checkpoint`:
+
+```bash
+REL=https://github.com/MyoVerse/emg2handwriting/releases/download
+
+# Handwriting with covariance features
+wget $REL/v0.1-checkpoints/covariance.pt
+python -m generic_neuromotor_interface.train --config-name=handwriting_covariance checkpoint=covariance.pt
+
+# Wrist with covariance features
+wget $REL/v0.2-wrist/wrist_covariance.pt
+python -m generic_neuromotor_interface.train --config-name=wrist_covariance checkpoint=wrist_covariance.pt
+
+# Discrete gestures on a single band (the band must match the checkpoint)
+wget $REL/v0.1-checkpoints/band_100_225.pt
+python -m generic_neuromotor_interface.train --config-name=discrete_gestures band='[100,225]' checkpoint=band_100_225.pt
+```
+
 ## License and citation
 If you use this code, please cite the blog post describing this work:
 

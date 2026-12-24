@@ -235,7 +235,15 @@ def _log_pretty_results(results, logger) -> None:
 
 @hydra.main(config_path="../config", config_name="wrist", version_base="1.1")
 def cli(config: DictConfig) -> None:
-    train(config)
+    checkpoint = config.get("checkpoint")
+    if checkpoint is not None:
+        # Evaluate an existing checkpoint instead of training
+        results = evaluate_from_checkpoint(
+            config, hydra.utils.to_absolute_path(str(checkpoint))
+        )
+        _log_pretty_results(results=results, logger=logging.getLogger(__name__))
+    else:
+        train(config)
 
 
 if __name__ == "__main__":

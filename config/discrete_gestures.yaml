@@ -18,6 +18,9 @@ band: null
 seed: 0
 train: True # Whether to run training
 eval: True # Whether to run evaluation on validation and test splits
+# Path to a checkpoint. If set, skip training and only evaluate this checkpoint
+# on the validation and test splits.
+checkpoint: null
 
 # Number of nodes to train in DDP (1 node = 1 machine (e.g. G4))
 # So 2 nodes ==> 2xG4 ==> 2x8 GPUs ==> 16 GPUs
