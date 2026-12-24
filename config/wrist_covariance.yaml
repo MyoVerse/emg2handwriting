@@ -1,0 +1,9 @@
+# Wrist with covariance features (64 samples every 10) instead of MPF.
+defaults:
+  - wrist
+  - override lightning_module: wrist_covariance_module
+  - _self_
+
+hydra:
+  job:
+    name: wrist_covariance

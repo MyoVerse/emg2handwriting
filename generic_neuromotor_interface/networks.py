@@ -274,6 +274,84 @@ class WristArchitecture(nn.Module):
         return x
 
 
+class WristCovarianceArchitecture(nn.Module):
+    def __init__(
+        self,
+        num_channels: int,
+        hidden_dims: Sequence[int],
+        lstm_hidden_dim: int,
+        lstm_num_layers: int,
+        output_dim: int,
+        offsets: Sequence[int] | Sequence[float] = (-1, 0, 1),
+        num_adjacent_cov: int = 3,
+        window_length: int = 64,
+        hop_length: int = 10,
+        frame_stack: int = 4,
+    ) -> None:
+        """
+        [CovarianceFeatures] -> [RotationInvariantMPFMLP] -> [stack frames]
+        -> [LSTM] -> [LeakyReLU] -> [Linear]
+
+        `WristArchitecture` with the MPF features replaced by one
+        log-covariance matrix per `window_length` samples every `hop_length`
+        samples. The outputs of the rotation-invariance module for
+        `frame_stack` consecutive frames are concatenated at the LSTM input,
+        so the LSTM and the output run at one step per
+        `frame_stack * hop_length` samples (40 samples = 50 Hz by default, as
+        `WristArchitecture`).
+
+        Takes as input batches of raw EMG of shape
+            (batch_size, channels, time)
+        and produces outputs of shape
+            (batch_size, output_dim, time)
+        """
+
+        super().__init__()
+
+        self.featurizer = CovarianceFeatures(
+            window_length=window_length, hop_length=hop_length
+        )
+
+        self.rotation_invariant_mlp = RotationInvariantMPFMLP(
+            num_channels=num_channels,
+            num_freqs=1,
+            hidden_dims=hidden_dims,
+            offsets=offsets,
+            num_adjacent_cov=num_adjacent_cov,
+        )
+
+        self.frame_stack = frame_stack
+        self.lstm = nn.LSTM(
+            input_size=hidden_dims[-1] * frame_stack,
+            hidden_size=lstm_hidden_dim,
+            num_layers=lstm_num_layers,
+            batch_first=True,
+        )
+
+        self.relu = nn.LeakyReLU()
+        self.linear_out = nn.Linear(lstm_hidden_dim, output_dim)
+
+        self.left_context = window_length + hop_length * (frame_stack - 1) - 1
+        self.stride = hop_length * frame_stack
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        x = self.featurizer(inputs)
+        x = self.rotation_invariant_mlp(x)  # (batch, channels, frames)
+
+        # Concatenate `frame_stack` consecutive frames
+        batch_size, num_features, num_frames = x.shape
+        num_steps = num_frames // self.frame_stack
+        x = x[:, :, : num_steps * self.frame_stack]
+        x = x.reshape(batch_size, num_features, num_steps, self.frame_stack)
+        x = x.permute(0, 2, 3, 1).flatten(2)  # (batch, time, channels)
+
+        x, _ = self.lstm(x)
+        x = self.relu(x)
+        x = self.linear_out(x)
+        x = x.permute(0, 2, 1)  # (batch, time, output_dim) -> (batch, output_dim, time)
+        return x
+
+
 class RotationInvariantMPFMLP(nn.Module):
     """Mean-pools over same projection of channel-rotated MPF features
 

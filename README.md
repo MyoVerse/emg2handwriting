@@ -16,6 +16,15 @@ Character error rate (%) on the public split (80 train, 10 validation, 10 test p
 | MPF (released checkpoint) | 42.57 | 30.07 |
 | Covariance (this repository) | 41.76 | **29.22** ( parity with 50% reduction in FLOPs)|
 
+## Wrist: covariance instead of MPF
+
+Mean absolute error of wrist angular velocity (deg/s) on the public split; lower is better.
+
+| Features | Parameters | Val MAE | Test MAE |
+|---|---|---|---|
+| MPF (released checkpoint) | 4,400,129 | 12.40 | 11.23 |
+| Covariance (this repository) | 4,211,329 | 12.48 | **11.09** |
+
 ## Discrete gestures: one band at a time
 
 The original discrete-gestures network and training recipe, with the EMG filtered to a single band (causal 4th-order Butterworth). Test CLER is the mean over the 10 test participants; lower is better.
@@ -45,6 +54,9 @@ pip install -e .
 
 # Handwriting with covariance features
 python -m generic_neuromotor_interface.train --config-name=handwriting_covariance
+
+# Wrist with covariance features
+python -m generic_neuromotor_interface.train --config-name=wrist_covariance
 
 # Discrete gestures on a single band
 python -m generic_neuromotor_interface.train --config-name=discrete_gestures band='[100,225]'
