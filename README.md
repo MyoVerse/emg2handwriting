@@ -1,10 +1,10 @@
 # emg2handwriting
 
-Handwriting decoding from wrist sEMG using covariance matrices as input features.
+Handwriting and wrist-angle decoding from wrist sEMG using covariance matrices as input features.
 
 This repository is a fork of Meta's [generic-neuromotor-interface](https://github.com/facebookresearch/generic-neuromotor-interface) ([paper](https://www.nature.com/articles/s41586-025-09255-w)). It makes two points:
 
-1. **Covariance features are enough.** The multivariate power frequency (MPF) features of the original handwriting model are replaced with simple second-order statistics: covariance matrix of raw EMG. The character error rate is unchanged, and the model needs 50% fewer FLOPs (6x fewer flops for feature extraction).
+1. **Covariance features are enough.** The multivariate power frequency (MPF) features of the original handwriting and wrist models are replaced with simple second-order statistics: covariance matrix of raw EMG. For handwriting, the character error rate is unchanged (29.22% vs 30.07% on test), and the model needs 50% fewer FLOPs (6x fewer flops for feature extraction). For wrist, the error in angular velocity is unchanged (11.09 vs 11.23 deg/s on test) with slightly fewer parameters.
 2. **EMG carries the same information in different spectra.** A discrete-gestures model trained on any single one of the six MPF frequency bands gets close to the full-band model.
 
 ## Handwriting: covariance instead of MPF
